@@ -61,6 +61,11 @@ the firewall (table above). Suricata unit tests were not run.
 512 to 65536) next to "Listeners" in Intrusion Detection > Settings, shown in
 divert mode, and writes `ipfw: buffer-size:` to `suricata.yaml` when it is set.
 
+![Receive buffer field in the IDS settings](core/receive-buffer-field.png)
+
+(The screenshot predates the last change: the field no longer carries the
+advanced marker next to its label.)
+
 Status: applied on the same firewall. The field shows in advanced mode, the
 model accepts only whole numbers from 512 to 65536 (511, 65537, 0, -1, `4mb`,
 `4.5`, `1e4` and a value with an embedded newline are all refused with a
