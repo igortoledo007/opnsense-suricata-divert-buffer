@@ -57,7 +57,7 @@ the firewall (table above). Suricata unit tests were not run.
 ### `core/` - a field in the UI
 
 `core/ids-divert-buffer-size.diff` is against opnsense/core as shipped in
-26.7.11_1. It adds an optional, advanced "Receive buffer" field (kilobytes,
+26.7.11_1. It adds an optional "Receive buffer" field (kilobytes,
 512 to 65536) next to "Listeners" in Intrusion Detection > Settings, shown in
 divert mode, and writes `ipfw: buffer-size:` to `suricata.yaml` when it is set.
 

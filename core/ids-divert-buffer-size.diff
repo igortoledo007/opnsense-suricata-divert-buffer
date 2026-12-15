@@ -1,6 +1,6 @@
 --- a/src/opnsense/mvc/app/controllers/OPNsense/IDS/forms/generalSettings.xml	2026-12-15 14:25:38.753286770 -0300
-+++ b/src/opnsense/mvc/app/controllers/OPNsense/IDS/forms/generalSettings.xml	2026-12-15 14:43:24.222353153 -0300
-@@ -37,6 +37,15 @@
++++ b/src/opnsense/mvc/app/controllers/OPNsense/IDS/forms/generalSettings.xml	2026-12-15 14:49:31.790705026 -0300
+@@ -37,6 +37,14 @@
          <help>Specify the number of listeners to initiate, usually this equals the number of CPUs in your system, up to a maximum of 16.</help>
      </field>
      <field>
@@ -8,7 +8,6 @@
 +        <label>Receive buffer</label>
 +        <style>ids_mode ids_mode_divert</style>
 +        <type>text</type>
-+        <advanced>true</advanced>
 +        <hint>512</hint>
 +        <help>Size of the receive buffer of each divert listener in kilobytes. Packets that do not fit while a listener is busy are dropped by the kernel, which throttles fast connections. Accepted range: 512 to 65536 (64 MB), whole numbers only. Leave empty to use the default of 512. The kernel refuses a buffer larger than 8/9 of the kern.ipc.maxsockbuf tunable, which should be at least twice this size.</help>
 +    </field>
