@@ -1,0 +1,22 @@
+--- a/opnsense/suricata/files/patch-src_source-ipfw.c
++++ b/opnsense/suricata/files/patch-src_source-ipfw.c
+@@ -1,12 +1,16 @@
+ --- src/source-ipfw.c.orig	2026-12-15 07:26:41 UTC
+ +++ src/source-ipfw.c
+-@@ -583,6 +583,21 @@ TmEcode ReceiveIPFWThreadInit(ThreadVars *tv, const vo
++@@ -583,6 +583,25 @@ TmEcode ReceiveIPFWThreadInit(ThreadVars *tv, const vo
+          (void)IPFWSetRecvBuffer(nq, ntv->ipfw_index, ipfw_buffer_size);
+      }
+  
+-+    /* go with a fixed 512kb receive buffer for production for now */
+++    /* keep the 512kb receive buffer used in production so far as a floor;
+++     * a larger ipfw.buffer-size set above is left alone */
+ +    int size = 512 * 1024;
+-+    if (setsockopt(nq->fd, SOL_SOCKET, SO_RCVBUF, &size, sizeof(size)) == -1) {
+++    int cur = 0;
+++    socklen_t curlen = sizeof(cur);
+++    if ((getsockopt(nq->fd, SOL_SOCKET, SO_RCVBUF, &cur, &curlen) == -1 || cur < size) &&
+++            setsockopt(nq->fd, SOL_SOCKET, SO_RCVBUF, &size, sizeof(size)) == -1) {
+ +        SCLogError("Can't set IPFW divert rcvbuf size: %s", strerror(errno));
+ +        SCReturnInt(TM_ECODE_FAILED);
+ +    }

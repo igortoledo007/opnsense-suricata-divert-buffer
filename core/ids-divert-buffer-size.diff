@@ -1,0 +1,46 @@
+--- a/src/opnsense/mvc/app/controllers/OPNsense/IDS/forms/generalSettings.xml	2026-12-15 14:25:38.753286770 -0300
++++ b/src/opnsense/mvc/app/controllers/OPNsense/IDS/forms/generalSettings.xml	2026-12-15 14:26:06.509187224 -0300
+@@ -37,6 +37,15 @@
+         <help>Specify the number of listeners to initiate, usually this equals the number of CPUs in your system, up to a maximum of 16.</help>
+     </field>
+     <field>
++        <id>ids.general.divert_buffer_size</id>
++        <label>Receive buffer</label>
++        <style>ids_mode ids_mode_divert</style>
++        <type>text</type>
++        <advanced>true</advanced>
++        <hint>512</hint>
++        <help>Size of the receive buffer of each divert listener in kilobytes. Packets that do not fit while a listener is busy are dropped by the kernel, which throttles fast connections. Leave empty to use the default of 512. The kernel refuses a buffer larger than 8/9 of the kern.ipc.maxsockbuf tunable, which should be at least twice this size.</help>
++    </field>
++    <field>
+         <type>header</type>
+         <label>Detection</label>
+     </field>
+--- a/src/opnsense/mvc/app/models/OPNsense/IDS/IDS.xml	2026-12-15 14:25:38.645282328 -0300
++++ b/src/opnsense/mvc/app/models/OPNsense/IDS/IDS.xml	2026-12-15 14:26:06.509112870 -0300
+@@ -152,6 +152,11 @@
+                 <MaximumValue>16</MaximumValue>
+                 <ValidationMessage>Specify a number of listeners between 1 and 16.</ValidationMessage>
+             </divert_listeners>
++            <divert_buffer_size type="IntegerField">
++                <MinimumValue>512</MinimumValue>
++                <MaximumValue>65536</MaximumValue>
++                <ValidationMessage>Specify a receive buffer size between 512 and 65536 kilobytes.</ValidationMessage>
++            </divert_buffer_size>
+             <promisc type="BooleanField">
+                 <Default>0</Default>
+                 <Required>Y</Required>
+--- a/src/opnsense/service/templates/OPNsense/IDS/suricata.yaml	2026-12-15 14:25:38.858291089 -0300
++++ b/src/opnsense/service/templates/OPNsense/IDS/suricata.yaml	2026-12-15 14:26:06.509235225 -0300
+@@ -255,6 +255,11 @@
+ 
+ runmode: workers
+ 
++{% if OPNsense.IDS.general.mode|default("") == "divert" and not helpers.empty('OPNsense.IDS.general.divert_buffer_size') %}
++ipfw:
++  buffer-size: {{OPNsense.IDS.general.divert_buffer_size}}kb
++{% endif %}
++
+ {% if helpers.exists('OPNsense.IDS.general.defaultPacketSize') %}
+ default-packet-size: {{OPNsense.IDS.general.defaultPacketSize|default('1514')}}
+ {% endif %}
