@@ -92,10 +92,12 @@ maximum to what the running kernel allows.
 
 ## Current state of the test firewall
 
-Since 15 December 2026 the firewall runs the 8.0.9 package with the ports
-patch and the UI field, with the field left empty (default 512 KiB), and stays
-that way while it is monitored. The 4 MiB results above came from the test
-runs.
+After the maintainer's reply in the forum topic (the changes are too big for a
+stable release, and the fixed 512 KiB after the configured size is
+intentional), the firewall went back to the plain 8.0.9 test package
+(`opnsense-revert -z suricata`) and the stock IDS GUI files on 15 December
+2026, and stays on it while it is monitored. Both changes here are kept for
+reference only.
 
 ## How to apply
 
