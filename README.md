@@ -77,9 +77,25 @@ divert still fails closed and a full buffer still drops. The cost is kernel
 memory, bounded per listener by the smaller of 8 times the buffer and
 `kern.ipc.maxsockbuf`, and more queueing delay under overload.
 
-Note for the help text or a later change: the kernel refuses a buffer above
-8/9 of `kern.ipc.maxsockbuf`, and upstream advises at least twice the buffer
-size for that tunable.
+Known limit, seen in use: the field accepts values the kernel refuses. The
+kernel refuses a buffer above 8/9 of `kern.ipc.maxsockbuf` (upstream advises
+at least twice the buffer size for that tunable). With the stock 16 MiB here,
+anything above about 14563 KB fails. 65536 was saved from the UI and applied;
+Suricata logged, once per listener,
+
+    IPFW divert port 8000 (item 0): failed to set receive buffer to 67108864: No buffer space available
+
+and, as the ports patch intends, every listener stayed at 524,288 bytes. The
+traffic was unaffected, but the UI gave no hint. A later change should check
+the value against `kern.ipc.maxsockbuf` on save, or at least lower the
+maximum to what the running kernel allows.
+
+## Current state of the test firewall
+
+Since 15 December 2026 the firewall runs the 8.0.9 package with the ports
+patch and the UI field, with the field left empty (default 512 KiB), and stays
+that way while it is monitored. The 4 MiB results above came from the test
+runs.
 
 ## How to apply
 
