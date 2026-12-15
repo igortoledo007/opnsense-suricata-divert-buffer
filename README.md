@@ -61,9 +61,19 @@ the firewall (table above). Suricata unit tests were not run.
 512 to 65536) next to "Listeners" in Intrusion Detection > Settings, shown in
 divert mode, and writes `ipfw: buffer-size:` to `suricata.yaml` when it is set.
 
-Status: **not tested on a running system.** The XML parses and the template
-follows the existing helpers; rendering and validation in the UI still need a
-check. It depends on the ports patch: without it the field does nothing.
+Status: applied on the same firewall. The field shows in advanced mode, the
+model accepts only whole numbers from 512 to 65536 (511, 65537, 0, -1, `4mb`,
+`4.5`, `1e4` and a value with an embedded newline are all refused with a
+message that states the range), the template writes `buffer-size: 4096kb`, and
+with the ports patch the effective buffer is 4,194,304 bytes with no overflows
+under the same download. It depends on the ports patch: without it the field
+does nothing.
+
+Safety notes: the value reaches `suricata.yaml` only as digits, so it cannot
+inject configuration. A larger buffer does not let traffic bypass inspection:
+divert still fails closed and a full buffer still drops. The cost is kernel
+memory, bounded per listener by the smaller of 8 times the buffer and
+`kern.ipc.maxsockbuf`, and more queueing delay under overload.
 
 Note for the help text or a later change: the kernel refuses a buffer above
 8/9 of `kern.ipc.maxsockbuf`, and upstream advises at least twice the buffer
