@@ -20,7 +20,7 @@ packets that do not fit (`soroverflow_locked()` from `divert_packet()`).
 
 ## Measurements
 
-OPNsense 26.7.11_1, FreeBSD 15.1-RELEASE-p8, 4 cores, `runmode: workers`,
+OPNsense 26.7.11p1, FreeBSD 15.1-RELEASE-p8, 4 cores, `runmode: workers`,
 four listeners on one divert port, 243,121 rules, `kern.ipc.maxsockbuf` 16 MiB.
 One 10 s single-stream HTTPS download per row. Buffer, queue and overflows were
 read with DTrace.
@@ -57,7 +57,7 @@ the firewall (table above). Suricata unit tests were not run.
 ### `core/` - a field in the UI
 
 `core/ids-divert-buffer-size.diff` is against opnsense/core as shipped in
-26.7.11_1. It adds an optional "Receive buffer" field (kilobytes,
+26.7.11p1. It adds an optional "Receive buffer" field (kilobytes,
 512 to 65536) next to "Listeners" in Intrusion Detection > Settings, shown in
 divert mode, and writes `ipfw: buffer-size:` to `suricata.yaml` when it is set.
 
@@ -80,6 +80,69 @@ memory, bounded per listener by the smaller of 8 times the buffer and
 Note for the help text or a later change: the kernel refuses a buffer above
 8/9 of `kern.ipc.maxsockbuf`, and upstream advises at least twice the buffer
 size for that tunable.
+
+## How to apply
+
+Both changes are local modifications: an OPNsense update of `suricata` or of
+the core package replaces them. Each Suricata restart drops diverted traffic
+until the rules are loaded.
+
+### 1. Suricata package (ports patch)
+
+Build on a FreeBSD host of the same release as the firewall (here a
+15.1-RELEASE-p8 VM), not on the firewall itself:
+
+```
+git init /usr/ports && cd /usr/ports
+git remote add origin https://github.com/opnsense/ports
+git fetch --depth 1 origin b6732bd360593e1ba4393e8595fa74ceabddf9bc
+git checkout FETCH_HEAD
+
+# same options as the shipped package
+printf 'DEFAULT_VERSIONS+=python=3.13\nopnsense_suricata_SET=NSS VECTORSCAN IPFW NETMAP PYTHON\n' >> /etc/make.conf
+
+cd /usr/ports/opnsense/suricata
+cp /path/to/ports/patch-src_source-ipfw.c files/patch-src_source-ipfw.c
+make missing        # install what it lists with pkg, so only small ports build
+make package        # result: work/pkg/suricata-8.0.9.pkg
+```
+
+On the firewall, keep the current package first, then install the new one:
+
+```
+pkg create -o /root suricata          # rollback copy
+service suricata stop
+pkg add -f /root/suricata-8.0.9.pkg   # the package built above
+pkg lock -y suricata                  # optional: keep updates from replacing it
+service suricata start
+```
+
+Back to the official package: `pkg unlock -y suricata`, then
+`opnsense-revert suricata` (or `opnsense-revert -z suricata` for the test
+build) and restart the service.
+
+### 2. UI field (core diff)
+
+On the firewall:
+
+```
+cd /usr/local
+patch -p2 --dry-run < /path/to/core/ids-divert-buffer-size.diff
+patch -p2 < /path/to/core/ids-divert-buffer-size.diff
+```
+
+Then open Services > Intrusion Detection > Administration, set "Receive
+buffer" (for example 4096) and press Apply; this rewrites `suricata.yaml` and
+restarts Suricata. Check with:
+
+```
+grep -A1 '^ipfw:' /usr/local/etc/suricata/suricata.yaml
+```
+
+Back to the shipped files: `patch -p2 -R` with the same diff, or
+`opnsense-revert opnsense`.
+
+The UI field has no effect without the patched Suricata package.
 
 ## Other results of the same test
 
